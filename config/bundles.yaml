@@ -31,6 +31,10 @@ bundles:
     policy: TELEGRAM
     no-resolve: true
     sources: [telegram]
+  scholar:
+    behavior: domain
+    policy: SCHOLAR
+    sources: [category-scholar-!cn]
   google:
     behavior: domain
     policy: GOOGLE
@@ -48,6 +52,7 @@ bundles:
       - bilibili
       - category-games-cn
       - category-games@cn
+      - category-scholar-cn
   tracker:
     behavior: domain
     policy: DIRECT

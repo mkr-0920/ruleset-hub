@@ -42,7 +42,7 @@ class RulesetTests(unittest.TestCase):
     def test_provider_subscription_contract(self):
         validate_config(self.config, self.custom)
         providers, _ = generate_config(self.config, self.custom, "owner/ruleset-hub")
-        self.assertEqual(len(providers["rule-providers"]), 17)
+        self.assertEqual(len(providers["rule-providers"]), 18)
         self.assertEqual(providers["rule-providers"]["private"], {
             "type": "http", "behavior": "domain", "format": "mrs",
             "path": "./ruleset/private.mrs",
@@ -60,6 +60,8 @@ class RulesetTests(unittest.TestCase):
             ("DOMAIN,navidrome.010920.xyz,HOME", "DOMAIN-SUFFIX,010920.xyz,DIRECT"),
             ("RULE-SET,ai-cn,DIRECT", "RULE-SET,ai,AI"),
             ("RULE-SET,ai,AI", "RULE-SET,google,GOOGLE"),
+            ("RULE-SET,scholar,SCHOLAR", "RULE-SET,google,GOOGLE"),
+            ("RULE-SET,scholar,SCHOLAR", "RULE-SET,proxy,PROXY"),
             ("RULE-SET,netflix,NETFLIX", "RULE-SET,proxy,PROXY"),
             ("RULE-SET,netflixip,NETFLIX", "RULE-SET,proxy,PROXY"),
             ("RULE-SET,netflix,NETFLIX", "RULE-SET,streaming,STREAMING"),

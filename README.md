@@ -36,7 +36,7 @@ rules:
 
 下载 URL、文件名和 `latest` 标签始终保持固定。构建每天执行一次，客户端独立地按 `interval: 86400` 每 24 小时检查一次。首次下载需要配置中已有可用的 `PROXY` 策略组及代理节点。
 
-发布的配置片段不包含代理节点、代理组或 DNS。需要在现有配置中保留 `HOME`、`AI`、`TELEGRAM`、`GOOGLE`、`NETFLIX`、`SOCIAL`、`STREAMING`、`PROXY`、`漏网之鱼` 策略组。`DIRECT`、`REJECT` 为内置策略。
+发布的配置片段不包含代理节点、代理组或 DNS。需要在现有配置中保留 `HOME`、`AI`、`TELEGRAM`、`SCHOLAR`、`GOOGLE`、`NETFLIX`、`SOCIAL`、`STREAMING`、`PROXY`、`漏网之鱼` 策略组。`DIRECT`、`REJECT` 为内置策略。
 
 ## 产物与优先级
 
@@ -50,9 +50,10 @@ rules:
 | `ai.mrs` | domain | AI | category-ai-!cn |
 | `telegram.mrs` | domain | TELEGRAM | telegram |
 | `telegramip.mrs` | ipcidr | TELEGRAM，no-resolve | telegram |
+| `scholar.mrs` | domain | SCHOLAR | category-scholar-!cn |
 | `google.mrs` | domain | GOOGLE | google、google-cn、youtube |
 | `netflix.mrs` | domain | NETFLIX | netflix |
-| `direct-services.mrs` | domain | DIRECT | microsoft@cn、apple-cn、bilibili、category-games-cn、category-games@cn |
+| `direct-services.mrs` | domain | DIRECT | microsoft@cn、apple-cn、bilibili、category-games-cn、category-games@cn、category-scholar-cn |
 | `tracker.mrs` | domain | DIRECT | tracker |
 | `onedrive.mrs` | domain | PROXY | onedrive |
 | `netflixip.mrs` | ipcidr | NETFLIX | netflix |
@@ -80,6 +81,38 @@ rules:
 三份本地配置中的 SOCIAL、STREAMING 均使用 `select` 手动选择具体节点，候选来自现有节点订阅。使用时在面板中选定适合账号地区或流媒体解锁的节点，并保持出口稳定。规则集合负责识别目标服务，节点的 IP 信誉与解锁能力由所选出口决定。
 
 新增集合后，先推送构建配置，等待 Actions 成功发布对应的 MRS，再加载引用这些新文件的客户端配置。
+
+## 学术网站使用 SCHOLAR 分组
+
+`scholar.mrs` 使用上游 `category-scholar-!cn`，包含 Google Scholar、arXiv、OpenReview、IEEE、ScienceDirect、Springer、Nature 等。国内学术集合 `category-scholar-cn` 并入 `direct-services.mrs`。
+
+向现有配置的对应列表中追加以下内容，避免重复创建顶层键。学术分流规则放在 `RULE-SET,google,GOOGLE` 和 PROXY 大盘之前；国内学术继续使用现有 `direct-services` 分流。
+
+```yaml
+proxy-groups:
+  - name: SCHOLAR
+    type: select
+    use:
+      - my_private_node
+      - provider
+    proxies:
+      - DIRECT
+
+rule-providers:
+  scholar:
+    type: http
+    behavior: domain
+    format: mrs
+    path: ./ruleset/ruleset-hub/scholar.mrs
+    url: https://github.com/mkr-0920/ruleset-hub/releases/download/latest/scholar.mrs
+    interval: 86400
+    proxy: PROXY
+
+rules:
+  - RULE-SET,scholar,SCHOLAR
+```
+
+在面板中为 SCHOLAR 选定稳定的具体节点；如需使用学校按 IP 授权的订阅，可在学校网络环境选择 DIRECT，或使用学校提供的授权出口。普通代理节点不会自动获得机构订阅权限。
 
 ## 微软服务的分流建议
 
@@ -109,7 +142,7 @@ python scripts/build.py --repository owner/repo --mihomo /path/to/mihomo
 
 ## 构建与发布保障
 
-每次先解析上游提交 SHA，所有源文件都从同一提交下载。缺失、空白或非法来源直接使构建失败；先在临时目录完成 17 个 MRS 的转换、反解覆盖范围校验和 Mihomo 配置检查，成功后才替换本地 `dist/`。上游数据与最终文件的 SHA256、来源提交、条目数均记录在清单中。`count` 是合并文本条目数，`compiled_count` 是反解条目数；内核可能省略已被后缀覆盖的精确规则，两者可以不同。
+每次先解析上游提交 SHA，所有源文件都从同一提交下载。缺失、空白或非法来源直接使构建失败；先在临时目录完成 18 个 MRS 的转换、反解覆盖范围校验和 Mihomo 配置检查，成功后才替换本地 `dist/`。上游数据与最终文件的 SHA256、来源提交、条目数均记录在清单中。`count` 是合并文本条目数，`compiled_count` 是反解条目数；内核可能省略已被后缀覆盖的精确规则，两者可以不同。
 
 Release job 只在默认分支、且构建校验全部通过后运行；PR 仅验证，不发布。发布前再次核对产物 SHA256。使用同名附件覆盖，保持订阅地址稳定；构建失败不会上传，也不会删除既有 Release。附件逐个更新，`manifest.json` 最后上传，用于核对本批次版本。
 
